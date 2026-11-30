@@ -52,6 +52,9 @@ td.n,th.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-
 tr.ent td{font-weight:600;background:var(--accent-soft);border-bottom:0;padding-top:8px}
 tr.lev td:first-child{padding-left:18px;color:var(--muted)}
 tr.sum td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
+/* Subtotal row, same treatment as the Kearney calculator: bold, shaded, accent rule beneath */
+tr.sub td{font-weight:700;color:var(--ink);background:var(--bg);border-bottom:2px solid var(--accent)}
+tr.sub td:first-child{padding-left:18px}
 .tag{font-size:.7rem;font-family:var(--mono);color:var(--warn);margin-left:6px}
 .savings{background:var(--accent-soft);border-radius:6px;padding:12px 14px;margin:0 0 14px}.savings .total{border:0;padding:0;margin:0}.big.sm{font-size:1.8rem;color:var(--accent)}.senior{border-top:1px dashed var(--line);padding-top:12px}.basis{font-size:.72rem;color:var(--accent);margin-left:6px;font-family:var(--mono)}
 .notes{font-size:.8rem;color:var(--muted);margin-top:18px}
@@ -156,6 +159,8 @@ const CLASSES = [
 const byKey = Object.fromEntries(DATA.map(d=>[d.key,d]));
 const pre = p => DATA.filter(d=>d.key.startsWith(p+"-"));
 const COUNTYWIDE = ["35-024-0000","18-024-0001"];
+// "County Services" on the tax statement = these three Clay County levies; shown first with a subtotal.
+const COUNTY_SERVICES = {key:"35-024-0000",label:"County Services Subtotal",purposes:["General Revenue","Road & Bridge","Senior Services"]};
 const groups = {
   city:{list:pre("09"),none:"Unincorporated Clay County"},
   school:{list:pre("30"),none:"None"},
@@ -242,7 +247,13 @@ function render(){
     if (!rows.length) continue;
     if (e.est) anyEst=true;
     html += `<tr class="ent"><td>${e.name}${e.est?'<span class="tag">split est.</span>':""}</td><td class="n">${fmtR(eRate)}</td><td class="n">${fmt$(eTax)}</td></tr>`;
-    for (const r of rows) html += `<tr class="lev"><td>${r.p}${r.basis?`<span class="basis">${r.basis}</span>`:""}</td><td class="n">${fmtR(r.rate)}</td><td class="n">${fmt$(r.tax)}</td></tr>`;
+    const levRow = r => `<tr class="lev"><td>${r.p}${r.basis?`<span class="basis">${r.basis}</span>`:""}</td><td class="n">${fmtR(r.rate)}</td><td class="n">${fmt$(r.tax)}</td></tr>`;
+    if (e.key===COUNTY_SERVICES.key){
+      const svc = COUNTY_SERVICES.purposes.map(p=>rows.find(r=>r.p===p)).filter(Boolean);
+      for (const r of svc) html += levRow(r);
+      if (svc.length) html += `<tr class="sub"><td>${COUNTY_SERVICES.label}</td><td class="n"></td><td class="n">${fmt$(svc.reduce((a,r)=>a+r.tax,0))}</td></tr>`;
+      for (const r of rows) if (!svc.includes(r)) html += levRow(r);
+    } else for (const r of rows) html += levRow(r);
     tot+=eTax; totRate+=eRate;
   }
   html += `<tr class="sum"><td>Total</td><td class="n">${fmtR(totRate)}</td><td class="n">${fmt$(tot)}</td></tr>`;
