@@ -35,6 +35,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .seg button{font:inherit;font-size:.85rem;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:4px;padding:6px 10px;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
 .hint{font-size:.8rem;color:var(--muted);margin:4px 0 0}
+.hint a{color:var(--accent);font-weight:600}.hint.lookup{margin:-8px 0 14px}
 fieldset{border:0;padding:0;margin:0 0 6px}
 .extras label{display:flex;gap:8px;align-items:flex-start;font-size:.9rem;padding:4px 0;cursor:pointer}
 .extras input{width:auto;margin-top:4px}
@@ -86,6 +87,7 @@ tr.sum td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
           <div class="money"><span>$</span><input id="av" inputmode="decimal" autocomplete="off"></div>
         </div>
       </div>
+      <p class="hint lookup">Don't know your assessed value? <a href="https://collector.claycountymo.gov/" target="_blank" rel="noopener">Look it up on the Clay County Collector's site</a> (opens in a new tab).</p>
       <div class="field senior">
         <label class="lbl" for="avp">Senior freeze: frozen assessed value</label>
         <div class="money"><span>$</span><input id="avp" inputmode="decimal" placeholder="Leave blank if not applicable" autocomplete="off"></div>
