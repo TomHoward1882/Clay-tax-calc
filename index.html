@@ -80,11 +80,6 @@ tr.sub td:first-child{padding-left:18px}
         <div class="seg" id="cls" role="group" aria-labelledby="cls-l"></div>
         <p class="hint" id="cls-hint"></p>
       </div>
-      <div class="field">
-        <span class="lbl" id="yr-l">Tax year</span>
-        <div class="seg" id="yr" role="group" aria-labelledby="yr-l"></div>
-        <p class="hint">Pick the year of the tax bill you want to figure. Each year uses that year's levy rates.</p>
-      </div>
       <div class="row2">
         <div class="field">
           <label class="lbl" for="mv">Market (appraised) value</label>
@@ -100,7 +95,7 @@ tr.sub td:first-child{padding-left:18px}
         <label class="lbl" for="avp">Senior freeze: frozen assessed value</label>
         <div class="money"><span>$</span><input id="avp" inputmode="decimal" placeholder="Leave blank if not applicable" autocomplete="off"></div>
         <label class="lbl" for="by" style="margin-top:10px">Base year of your freeze</label>
-        <select id="by"></select>
+        <select id="by"><option value="2024">2024</option><option value="2025" selected>2025</option></select>
         <p class="hint">If you qualify for the Clay County senior tax freeze, enter the frozen assessed value on your account and the year it was set. Only the State blind levy is never frozen.</p>
       </div>
 
@@ -137,11 +132,11 @@ tr.sub td:first-child{padding-left:18px}
         <tbody id="rows"></tbody>
       </table></div>
       <div class="notes">
-        <p>Tax = (assessed value ÷ 100) × rate per $100. Each line is figured at full precision and only the bill total is rounded to the cent. <span class="yc"></span> rates are <span id="srcNote"></span>.</p>
+        <p>Tax = (assessed value ÷ 100) × rate per $100. <span class="yc"></span> rates are the estimated certified levies from the Clay County Clerk (October 2026). <span class="yp"></span> rates, used for the senior freeze, come from the Clay County tax-rate export.</p>
         <p><b>Senior freeze.</b> This follows the "Base Year Amounts" column on Clay County tax statements. Each levy is figured on your frozen assessed value: regular levies at the base-year rate, debt service levies at this year's rate. If a levy would cost less at this year's rate and value, you pay that instead. The State blind levy is never frozen.</p>
         <p>"County Services" on your tax statement is Clay County General Revenue + Road &amp; Bridge + Senior Services.</p>
-        <p id="estNote" hidden>"Split est." means the county published only that district's total for that year. The calculator keeps last year's debt service levy and puts the change in the other levies. Totals are exact; the split only affects senior freeze estimates.</p>
-        <p id="byNote">2024 base-year rates come from the 2024 Clay County Clerk levy report. That report gives one total per district, so for districts with a debt levy the calculator assumes the 2024 debt levy matched 2025.</p>
+        <p id="estNote" hidden>"Split est." means the county published only that district's <span class="yc"></span> total. The calculator keeps last year's debt service levy and puts the change in the other levies. Totals are exact; the split only affects senior freeze estimates.</p>
+        <p>2024 base-year rates come from the 2024 Clay County Clerk levy report. That report gives one total per district, so for districts with a debt levy the calculator assumes the 2024 debt levy matched 2025.</p>
         <p>The State of Missouri blind pension levy (0.0300) applies everywhere. Commercial property also pays the 1.4400 commercial surtax, which the calculator adds when you choose Commercial. This is an estimate; your official tax statement is the final word.</p>
       </div>
     </section>
@@ -149,76 +144,12 @@ tr.sub td:first-child{padding-left:18px}
 </div>
 
 <script>
-// Levy rates per $100 assessed, by tax year. To add a year, add its rate to every levy's "r" (see README).
-// "est" lists the years where the county published only the district total, so the split between levies is estimated.
-const DATA = [
-  {"key":"01-024-0001","name":"Eastern Clay Ambulance District","levies":[{"purpose":"General Revenue","debt":false,"r":{"2024":0.2227,"2025":0.2101,"2026":0.2101}}]},
-  {"key":"01-083-0001","name":"Northland Regional AD","levies":[{"purpose":"General Revenue","debt":false,"r":{"2024":0.6792,"2025":0.6548,"2026":0.6548}}]},
-  {"key":"02-024-0002","name":"New Liberty Hospital District","levies":[{"purpose":"General Revenue","debt":false,"r":{"2024":0.0,"2025":0.0,"2026":0.0}}]},
-  {"key":"09-024-0001","name":"City of Avondale","levies":[{"purpose":"Debt Service","debt":true,"r":{"2024":0.515,"2025":0.515,"2026":0.515}},{"purpose":"General Revenue","debt":false,"r":{"2024":0.2798,"2025":0.3407,"2026":0.3022}}],"est":[2026]},
-  {"key":"09-024-0002","name":"Village of Birmingham","levies":[{"purpose":"General Revenue","debt":false,"r":{"2024":0.4802,"2025":0.4795,"2026":0.4864}}]},
-  {"key":"09-024-0003","name":"Village of Claycomo","levies":[{"purpose":"Debt Service","debt":true,"r":{"2024":0.0997,"2025":0.0997,"2026":0.0997}},{"purpose":"General Revenue","debt":false,"r":{"2024":0.2261,"2025":0.3043,"2026":0.2641}}],"est":[2026]},
-  {"key":"09-024-0004","name":"City of Excelsior Springs","levies":[{"purpose":"Recreation","debt":false,"r":{"2024":0.1613,"2025":0.1534,"2026":0.1534}},{"purpose":"Parks","debt":false,"r":{"2024":0.1613,"2025":0.1534,"2026":0.1534}},{"purpose":"General Revenue","debt":false,"r":{"2024":0.5728,"2025":0.5449,"2026":0.5449}},{"purpose":"Hospital","debt":false,"r":{"2024":0.1613,"2025":0.1534,"2026":0.1534}}]},
-  {"key":"09-024-0005","name":"City of Gladstone","levies":[{"purpose":"General Revenue","debt":false,"r":{"2024":{"Res":0.7,"Agr":0.581,"Com":0.709,"Per":0.929},"2025":{"Res":0.661,"Agr":0.599,"Com":0.709,"Per":0.929},"2026":{"Res":0.661,"Agr":0.599,"Com":0.709,"Per":0.929}}}]},
-  {"key":"09-024-0006","name":"City of Glenaire","levies":[{"purpose":"General Revenue","debt":false,"r":{"2024":0.5448,"2025":0.5153,"2026":0.5153}}]},
-  {"key":"09-024-0007","name":"City of Holt","levies":[{"purpose":"General Revenue","debt":false,"r":{"2024":0.4242,"2025":0.4079,"2026":0.4079}}]},
-  {"key":"09-024-0008","name":"City of Kearney","levies":[{"purpose":"Debt Service","debt":true,"r":{"2024":0.05,"2025":0.05,"2026":0.05}},{"purpose":"General Revenue","debt":false,"r":{"2024":0.4764,"2025":0.4521,"2026":0.4521}}]},
-  {"key":"09-024-0010","name":"City of Liberty","levies":[{"purpose":"Parks & Recreation","debt":false,"r":{"2024":0.1308,"2025":0.1181,"2026":0.1181}},{"purpose":"General Revenue","debt":false,"r":{"2024":0.7218,"2025":0.6518,"2026":0.6518}}]},
-  {"key":"09-024-0011","name":"City of Missouri City","levies":[{"purpose":"General Revenue","debt":false,"r":{"2024":0.7753,"2025":0.6623,"2026":0.6623}}]},
-  {"key":"09-024-0012","name":"City of Mosby","levies":[{"purpose":"General Revenue","debt":false,"r":{"2024":0.8314,"2025":1.0,"2026":0.6888}}]},
-  {"key":"09-024-0013","name":"City of North Kansas City","levies":[{"purpose":"Pension","debt":false,"r":{"2024":0.1654,"2025":0.1579,"2026":0.1619}},{"purpose":"Library","debt":false,"r":{"2024":0.2256,"2025":0.2154,"2026":0.2208}},{"purpose":"General Revenue","debt":false,"r":{"2024":0.3397,"2025":0.3243,"2026":0.3325}},{"purpose":"Parks & Recreation","debt":false,"r":{"2024":0.1504,"2025":0.1436,"2026":0.1472}}],"est":[2026]},
-  {"key":"09-024-0014","name":"Village of Oaks","levies":[{"purpose":"General Revenue","debt":false,"r":{"2024":0.5,"2025":0.4436,"2026":0.5}},{"purpose":"Fire","debt":false,"r":{"2024":0.3159,"2025":0.2803,"2026":0.3159}}],"est":[2026]},
-  {"key":"09-024-0015","name":"Village of Oakview","levies":[{"purpose":"Fire","debt":false,"r":{"2024":0.1041,"2025":0.0996,"2026":0.1072}},{"purpose":"General Revenue","debt":false,"r":{"2024":0.3418,"2025":0.3269,"2026":0.352}}],"est":[2026]},
-  {"key":"09-024-0016","name":"Village of Oakwood","levies":[{"purpose":"Fire","debt":false,"r":{"2024":0.3,"2025":0.2846,"2026":0.3}},{"purpose":"General Revenue-Temp","debt":false,"r":{"2024":0.2756,"2025":0.2615,"2026":0.2756}},{"purpose":"General Revenue","debt":false,"r":{"2024":0.2244,"2025":0.2129,"2026":0.2244}}],"est":[2026]},
-  {"key":"09-024-0018","name":"Village of Oakwood Park","levies":[{"purpose":"General Revenue","debt":false,"r":{"2024":0.4006,"2025":0.3659,"2026":0.3659}}]},
-  {"key":"09-024-0019","name":"City of Pleasant Valley","levies":[{"purpose":"General Revenue","debt":false,"r":{"2024":0.5628,"2025":0.5455,"2026":0.5466}}]},
-  {"key":"09-024-0020","name":"Village of Prathersville","levies":[{"purpose":"General Revenue","debt":false,"r":{"2024":0.2559,"2025":0.2346,"2026":0.2395}}]},
-  {"key":"09-024-0021","name":"City of Randolph","levies":[{"purpose":"General Revenue","debt":false,"r":{"2024":0.5,"2025":0.5,"2026":0.5}}]},
-  {"key":"09-024-0022","name":"City of Smithville","levies":[{"purpose":"General Revenue","debt":false,"r":{"2024":0.388,"2025":0.3607,"2026":0.3607}}]},
-  {"key":"09-048-0007","name":"City of Independence","levies":[{"purpose":"Health & Recreation","debt":false,"r":{"2024":0.1369,"2025":0.1556,"2026":0.1959}},{"purpose":"Indep. Sq. Spec. Benefit","debt":false,"r":{"2024":0.4573,"2025":0.5195,"2026":0.6542}},{"purpose":"General Revenue","debt":false,"r":{"2024":0.2905,"2025":0.3301,"2026":0.4157}},{"purpose":"Debt Service","debt":true,"r":{"2024":0.18,"2025":0.18,"2026":0.18}}],"est":[2026]},
-  {"key":"09-048-0008","name":"City of Kansas City","levies":[{"purpose":"Health-Temp","debt":false,"r":{"2024":0.1657,"2025":0.1624,"2026":0.1686}},{"purpose":"General Revenue","debt":false,"r":{"2024":0.5419,"2025":0.5312,"2026":0.5515}},{"purpose":"Museum","debt":false,"r":{"2024":0.015,"2025":0.0147,"2026":0.0153}},{"purpose":"Debt Service","debt":true,"r":{"2024":0.43,"2025":0.43,"2026":0.43}},{"purpose":"Health","debt":false,"r":{"2024":0.3765,"2025":0.369,"2026":0.3831}}],"est":[2026]},
-  {"key":"09-048-0017","name":"City of Sugar Creek","levies":[{"purpose":"General Revenue","debt":false,"r":{"2024":0.7085,"2025":0.6957,"2026":0.7777}},{"purpose":"Health","debt":false,"r":{"2024":0.0921,"2025":0.0904,"2026":0.1011}}],"est":[2026]},
-  {"key":"09-089-0011","name":"City of Excelsior Estates","levies":[{"purpose":"General Revenue","debt":false,"r":{"2024":0.9164,"2025":0.9575,"2026":0.9693}}]},
-  {"key":"09-089-0013","name":"City of Lawson","levies":[{"purpose":"General Revenue","debt":false,"r":{"2024":0.6587,"2025":0.6587,"2026":0.6587}},{"purpose":"Debt Service","debt":true,"r":{"2024":1.2612,"2025":1.2612,"2026":1.2612}}]},
-  {"key":"10-048-0001","name":"Mid Continent Library District","levies":[{"purpose":"General Revenue","debt":false,"r":{"2024":0.3152,"2025":0.3119,"2026":0.317}}]},
-  {"key":"12-024-0001","name":"Kearney Fire & Rescue Protection","levies":[{"purpose":"Dispatch","debt":false,"r":{"2024":0.0251,"2025":0.0235,"2026":0.0235}},{"purpose":"Ambulance","debt":false,"r":{"2024":0.2372,"2025":0.2223,"2026":0.2223}},{"purpose":"General Revenue","debt":false,"r":{"2024":0.5763,"2025":0.5402,"2026":0.5402}},{"purpose":"Debt Service","debt":true,"r":{"2024":0.1355,"2025":0.1355,"2026":0.1355}}]},
-  {"key":"12-024-0002","name":"Holt Community FPD","levies":[{"purpose":"General Revenue","debt":false,"r":{"2024":0.8894,"2025":0.8474,"2026":0.8474}},{"purpose":"Debt Service","debt":true,"r":{"2024":0.2104,"2025":0.2104,"2026":0.2104}},{"purpose":"Ambulance","debt":false,"r":{"2024":0.2655,"2025":0.253,"2026":0.253}}]},
-  {"key":"12-024-0003","name":"Fishing River FPD","levies":[{"purpose":"General Revenue","debt":false,"r":{"2024":0.2677,"2025":0.2458,"2026":0.2479}}]},
-  {"key":"12-083-0006","name":"Smithville Area FPD","levies":[{"purpose":"General Revenue","debt":false,"r":{"2024":0.5827,"2025":0.5605,"2026":0.4713}},{"purpose":"Debt Service","debt":true,"r":{"2024":0.0893,"2025":0.0893,"2026":0.0893}}],"est":[2026]},
-  {"key":"12-089-0003","name":"Lawson Community Fire & Rescue","levies":[{"purpose":"Ambulance","debt":false,"r":{"2024":0.5605,"2025":0.5507,"2026":0.7973}},{"purpose":"General Revenue","debt":false,"r":{"2024":0.4909,"2025":0.4823,"2026":0.6983}}],"est":[2026]},
-  {"key":"17-024-0020","name":"Historic Downtown Liberty CID","levies":[{"purpose":"General Revenue","debt":false,"r":{"2024":0.5,"2025":0.4383,"2026":0.4465}}]},
-  {"key":"18-024-0001","name":"Clay County Public Health Center","levies":[{"purpose":"General Revenue","debt":false,"r":{"2024":0.0809,"2025":0.0758,"2026":0.0758}}]},
-  {"key":"22-024-0001","name":"210 Highway TDD","levies":[{"purpose":"General Revenue","debt":false,"r":{"2024":0.0662,"2025":0.0675,"2026":0.0669}}]},
-  {"key":"25-048-0161","name":"Metropolitan Community College","levies":[{"purpose":"General Revenue","debt":false,"r":{"2024":0.1806,"2025":0.1767,"2026":0.1822}}]},
-  {"key":"30-024-0086","name":"Kearney R-I School District","levies":[{"purpose":"Debt Service","debt":true,"r":{"2024":1.1902,"2025":1.1902,"2026":1.1902}},{"purpose":"Operating Funds-Schools","debt":false,"r":{"2024":3.4324,"2025":3.2277,"2026":3.232}}],"est":[2026]},
-  {"key":"30-024-0087","name":"Smithville R-II School District","levies":[{"purpose":"Operating Funds-Temp","debt":false,"r":{"2024":0.6242,"2025":0.6242,"2026":0.6242}},{"purpose":"Debt Service","debt":true,"r":{"2024":0.9335,"2025":0.9335,"2026":0.9335}},{"purpose":"Operating Funds-Schools","debt":false,"r":{"2024":3.1927,"2025":3.1927,"2026":3.1927}}]},
-  {"key":"30-024-0089","name":"Excelsior Springs 40 SD","levies":[{"purpose":"Operating Funds-Schools","debt":false,"r":{"2024":4.4151,"2025":4.4151,"2026":4.4151}},{"purpose":"Debt Service","debt":true,"r":{"2024":0.8111,"2025":0.8111,"2026":0.8111}}]},
-  {"key":"30-024-0090","name":"Liberty 53 School District","levies":[{"purpose":"Debt Service","debt":true,"r":{"2024":1.0477,"2025":1.0477,"2026":1.0477}},{"purpose":"Operating Funds-Schools","debt":false,"r":{"2024":4.88,"2025":4.4898,"2026":4.508}}],"est":[2026]},
-  {"key":"30-024-0091","name":"Missouri City 56 School District","levies":[{"purpose":"Operating Funds-Schools","debt":false,"r":{"2024":3.7708,"2025":3.5754,"2026":3.6444}}]},
-  {"key":"30-024-0093","name":"North Kansas City 74 SD","levies":[{"purpose":"Debt Service","debt":true,"r":{"2024":1.43,"2025":1.43,"2026":1.43}},{"purpose":"Operating Funds-Schools","debt":false,"r":{"2024":4.1857,"2025":4.0643,"2026":4.0681}}],"est":[2026]},
-  {"key":"30-025-0003","name":"Clinton County R-III SD","levies":[{"purpose":"Debt Service","debt":true,"r":{"2024":1.0,"2025":1.0,"2026":1.0}},{"purpose":"Operating Funds-Schools","debt":false,"r":{"2024":3.8211,"2025":3.684,"2026":3.6919}}],"est":[2026]},
-  {"key":"30-083-0003","name":"Platte County R-III School District","levies":[{"purpose":"Operating Funds-Schools","debt":false,"r":{"2024":3.5012,"2025":3.4651,"2026":3.4651}},{"purpose":"Debt Service","debt":true,"r":{"2024":1.1367,"2025":1.1367,"2026":1.1367}},{"purpose":"Operating Funds-Temp","debt":false,"r":{"2024":0.3814,"2025":0.3775,"2026":0.3775}}]},
-  {"key":"30-089-0080","name":"Lawson R-XIV School District","levies":[{"purpose":"Debt Service","debt":true,"r":{"2024":1.0051,"2025":1.0051,"2026":1.0051}},{"purpose":"Operating Funds-Schools","debt":false,"r":{"2024":3.7522,"2025":3.7522,"2026":3.7522}}]},
-  {"key":"35-024-0000","name":"Clay County","levies":[{"purpose":"Parks & Recreation","debt":false,"r":{"2024":0.0,"2025":0.0,"2026":0.0}},{"purpose":"Mental Health","debt":false,"r":{"2024":0.0809,"2025":0.0758,"2026":0.0758}},{"purpose":"General Revenue","debt":false,"r":{"2024":0.02,"2025":0.0179,"2026":0.015}},{"purpose":"Road & Bridge","debt":false,"r":{"2024":0.0658,"2025":0.0617,"2026":0.0617}},{"purpose":"Developmental Dis. Board","debt":false,"r":{"2024":0.097,"2025":0.0909,"2026":0.0909}},{"purpose":"Senior Services","debt":false,"r":{"2024":0.0403,"2025":0.0378,"2026":0.0378}}]}
-];
-// Tax years the calculator knows. "bill: true" years can be picked as the tax bill year;
-// every year can be a senior freeze base year for a later bill. To add a year: add an entry here
-// and that year's rate to every levy's "r" in DATA. The newest bill year is selected by default.
-const YEARS = {
-  2024: {bill:false, source:"from the 2024 Clay County Clerk levy report"},
-  2025: {bill:true,  source:"the 2025 certified levies from the Clay County tax-rate export"},
-  2026: {bill:true,  source:"the estimated certified levies from the Clay County Clerk (October 2026)"}
-};
-const YEAR_LIST = Object.keys(YEARS).map(Number).sort((a,b)=>a-b);
-const BILL_YEARS = YEAR_LIST.filter(y=>YEARS[y].bill);
-let YC = BILL_YEARS[BILL_YEARS.length-1];
-// Levies that never change from year to year use "all" instead of a per-year "r".
-const STATE_BLIND = {key:"STATE",name:"State of Missouri",levies:[{purpose:"Blind Pension",all:0.03,debt:false,neverFrozen:true}]};
-const SURTAX = {key:"SUR",name:"Commercial Surtax",levies:[{purpose:"Merchants & manufacturers replacement",all:1.44,debt:false,neverFrozen:true}]};
-// A levy's rate for a year (undefined when the levy has no rate on file for that year).
-const yrRate = (l,y) => l.all ?? l.r[y];
-for (const y of YEAR_LIST) for (const d of DATA) for (const l of d.levies)
-  if (l.r[y]===undefined) console.warn(`No ${y} rate for ${d.name} / ${l.purpose}`);
+const DATA = [{"key": "01-024-0001", "name": "Eastern Clay Ambulance District", "levies": [{"purpose": "General Revenue", "prior": 0.2101, "cur": 0.2101, "debt": false, "p24": 0.2227}], "est": false}, {"key": "01-083-0001", "name": "Northland Regional AD", "levies": [{"purpose": "General Revenue", "prior": 0.6548, "cur": 0.6548, "debt": false, "p24": 0.6792}], "est": false}, {"key": "02-024-0002", "name": "New Liberty Hospital District", "levies": [{"purpose": "General Revenue", "prior": 0.0, "cur": 0.0, "debt": false, "p24": 0.0}], "est": false}, {"key": "09-024-0001", "name": "City of Avondale", "levies": [{"purpose": "Debt Service", "prior": 0.515, "cur": 0.515, "debt": true, "p24": 0.515}, {"purpose": "General Revenue", "prior": 0.3407, "cur": 0.3022, "debt": false, "p24": 0.2798}], "est": true}, {"key": "09-024-0002", "name": "Village of Birmingham", "levies": [{"purpose": "General Revenue", "prior": 0.4795, "cur": 0.4864, "debt": false, "p24": 0.4802}], "est": false}, {"key": "09-024-0003", "name": "Village of Claycomo", "levies": [{"purpose": "Debt Service", "prior": 0.0997, "cur": 0.0997, "debt": true, "p24": 0.0997}, {"purpose": "General Revenue", "prior": 0.3043, "cur": 0.2641, "debt": false, "p24": 0.2261}], "est": true}, {"key": "09-024-0004", "name": "City of Excelsior Springs", "levies": [{"purpose": "Recreation", "prior": 0.1534, "cur": 0.1534, "debt": false, "p24": 0.1613}, {"purpose": "Parks", "prior": 0.1534, "cur": 0.1534, "debt": false, "p24": 0.1613}, {"purpose": "General Revenue", "prior": 0.5449, "cur": 0.5449, "debt": false, "p24": 0.5728}, {"purpose": "Hospital", "prior": 0.1534, "cur": 0.1534, "debt": false, "p24": 0.1613}], "est": false}, {"key": "09-024-0005", "name": "City of Gladstone", "levies": [{"purpose": "General Revenue", "prior": {"Res": 0.661, "Agr": 0.599, "Com": 0.709, "Per": 0.929}, "cur": {"Res": 0.661, "Agr": 0.599, "Com": 0.709, "Per": 0.929}, "debt": false, "p24": {"Res": 0.7, "Agr": 0.581, "Com": 0.709, "Per": 0.929}}]}, {"key": "09-024-0006", "name": "City of Glenaire", "levies": [{"purpose": "General Revenue", "prior": 0.5153, "cur": 0.5153, "debt": false, "p24": 0.5448}], "est": false}, {"key": "09-024-0007", "name": "City of Holt", "levies": [{"purpose": "General Revenue", "prior": 0.4079, "cur": 0.4079, "debt": false, "p24": 0.4242}], "est": false}, {"key": "09-024-0008", "name": "City of Kearney", "levies": [{"purpose": "Debt Service", "prior": 0.05, "cur": 0.05, "debt": true, "p24": 0.05}, {"purpose": "General Revenue", "prior": 0.4521, "cur": 0.4521, "debt": false, "p24": 0.4764}], "est": false}, {"key": "09-024-0010", "name": "City of Liberty", "levies": [{"purpose": "Parks & Recreation", "prior": 0.1181, "cur": 0.1181, "debt": false, "p24": 0.1308}, {"purpose": "General Revenue", "prior": 0.6518, "cur": 0.6518, "debt": false, "p24": 0.7218}], "est": false}, {"key": "09-024-0011", "name": "City of Missouri City", "levies": [{"purpose": "General Revenue", "prior": 0.6623, "cur": 0.6623, "debt": false, "p24": 0.7753}], "est": false}, {"key": "09-024-0012", "name": "City of Mosby", "levies": [{"purpose": "General Revenue", "prior": 1.0, "cur": 0.6888, "debt": false, "p24": 0.8314}], "est": false}, {"key": "09-024-0013", "name": "City of North Kansas City", "levies": [{"purpose": "Pension", "prior": 0.1579, "cur": 0.1619, "debt": false, "p24": 0.1654}, {"purpose": "Library", "prior": 0.2154, "cur": 0.2208, "debt": false, "p24": 0.2256}, {"purpose": "General Revenue", "prior": 0.3243, "cur": 0.3325, "debt": false, "p24": 0.3397}, {"purpose": "Parks & Recreation", "prior": 0.1436, "cur": 0.1472, "debt": false, "p24": 0.1504}], "est": true}, {"key": "09-024-0014", "name": "Village of Oaks", "levies": [{"purpose": "General Revenue", "prior": 0.4436, "cur": 0.5, "debt": false, "p24": 0.5}, {"purpose": "Fire", "prior": 0.2803, "cur": 0.3159, "debt": false, "p24": 0.3159}], "est": true}, {"key": "09-024-0015", "name": "Village of Oakview", "levies": [{"purpose": "Fire", "prior": 0.0996, "cur": 0.1072, "debt": false, "p24": 0.1041}, {"purpose": "General Revenue", "prior": 0.3269, "cur": 0.352, "debt": false, "p24": 0.3418}], "est": true}, {"key": "09-024-0016", "name": "Village of Oakwood", "levies": [{"purpose": "Fire", "prior": 0.2846, "cur": 0.3, "debt": false, "p24": 0.3}, {"purpose": "General Revenue-Temp", "prior": 0.2615, "cur": 0.2756, "debt": false, "p24": 0.2756}, {"purpose": "General Revenue", "prior": 0.2129, "cur": 0.2244, "debt": false, "p24": 0.2244}], "est": true}, {"key": "09-024-0018", "name": "Village of Oakwood Park", "levies": [{"purpose": "General Revenue", "prior": 0.3659, "cur": 0.3659, "debt": false, "p24": 0.4006}], "est": false}, {"key": "09-024-0019", "name": "City of Pleasant Valley", "levies": [{"purpose": "General Revenue", "prior": 0.5455, "cur": 0.5466, "debt": false, "p24": 0.5628}], "est": false}, {"key": "09-024-0020", "name": "Village of Prathersville", "levies": [{"purpose": "General Revenue", "prior": 0.2346, "cur": 0.2395, "debt": false, "p24": 0.2559}], "est": false}, {"key": "09-024-0021", "name": "City of Randolph", "levies": [{"purpose": "General Revenue", "prior": 0.5, "cur": 0.5, "debt": false, "p24": 0.5}], "est": false}, {"key": "09-024-0022", "name": "City of Smithville", "levies": [{"purpose": "General Revenue", "prior": 0.3607, "cur": 0.3607, "debt": false, "p24": 0.388}], "est": false}, {"key": "09-048-0007", "name": "City of Independence", "levies": [{"purpose": "Health & Recreation", "prior": 0.1556, "cur": 0.1959, "debt": false, "p24": 0.1369}, {"purpose": "Indep. Sq. Spec. Benefit", "prior": 0.5195, "cur": 0.6542, "debt": false, "p24": 0.4573}, {"purpose": "General Revenue", "prior": 0.3301, "cur": 0.4157, "debt": false, "p24": 0.2905}, {"purpose": "Debt Service", "prior": 0.18, "cur": 0.18, "debt": true, "p24": 0.18}], "est": true}, {"key": "09-048-0008", "name": "City of Kansas City", "levies": [{"purpose": "Health-Temp", "prior": 0.1624, "cur": 0.1686, "debt": false, "p24": 0.1657}, {"purpose": "General Revenue", "prior": 0.5312, "cur": 0.5515, "debt": false, "p24": 0.5419}, {"purpose": "Museum", "prior": 0.0147, "cur": 0.0153, "debt": false, "p24": 0.015}, {"purpose": "Debt Service", "prior": 0.43, "cur": 0.43, "debt": true, "p24": 0.43}, {"purpose": "Health", "prior": 0.369, "cur": 0.3831, "debt": false, "p24": 0.3765}], "est": true}, {"key": "09-048-0017", "name": "City of Sugar Creek", "levies": [{"purpose": "General Revenue", "prior": 0.6957, "cur": 0.7777, "debt": false, "p24": 0.7085}, {"purpose": "Health", "prior": 0.0904, "cur": 0.1011, "debt": false, "p24": 0.0921}], "est": true}, {"key": "09-089-0011", "name": "City of Excelsior Estates", "levies": [{"purpose": "General Revenue", "prior": 0.9575, "cur": 0.9693, "debt": false, "p24": 0.9164}], "est": false}, {"key": "09-089-0013", "name": "City of Lawson", "levies": [{"purpose": "General Revenue", "prior": 0.6587, "cur": 0.6587, "debt": false, "p24": 0.6587}, {"purpose": "Debt Service", "prior": 1.2612, "cur": 1.2612, "debt": true, "p24": 1.2612}], "est": false}, {"key": "10-048-0001", "name": "Mid Continent Library District", "levies": [{"purpose": "General Revenue", "prior": 0.3119, "cur": 0.317, "debt": false, "p24": 0.3152}], "est": false}, {"key": "12-024-0001", "name": "Kearney Fire & Rescue Protection", "levies": [{"purpose": "Dispatch", "prior": 0.0235, "cur": 0.0235, "debt": false, "p24": 0.0251}, {"purpose": "Ambulance", "prior": 0.2223, "cur": 0.2223, "debt": false, "p24": 0.2372}, {"purpose": "General Revenue", "prior": 0.5402, "cur": 0.5402, "debt": false, "p24": 0.5763}, {"purpose": "Debt Service", "prior": 0.1355, "cur": 0.1355, "debt": true, "p24": 0.1355}], "est": false}, {"key": "12-024-0002", "name": "Holt Community FPD", "levies": [{"purpose": "General Revenue", "prior": 0.8474, "cur": 0.8474, "debt": false, "p24": 0.8894}, {"purpose": "Debt Service", "prior": 0.2104, "cur": 0.2104, "debt": true, "p24": 0.2104}, {"purpose": "Ambulance", "prior": 0.253, "cur": 0.253, "debt": false, "p24": 0.2655}], "est": false}, {"key": "12-024-0003", "name": "Fishing River FPD", "levies": [{"purpose": "General Revenue", "prior": 0.2458, "cur": 0.2479, "debt": false, "p24": 0.2677}], "est": false}, {"key": "12-083-0006", "name": "Smithville Area FPD", "levies": [{"purpose": "General Revenue", "prior": 0.5605, "cur": 0.4713, "debt": false, "p24": 0.5827}, {"purpose": "Debt Service", "prior": 0.0893, "cur": 0.0893, "debt": true, "p24": 0.0893}], "est": true}, {"key": "12-089-0003", "name": "Lawson Community Fire & Rescue", "levies": [{"purpose": "Ambulance", "prior": 0.5507, "cur": 0.7973, "debt": false, "p24": 0.5605}, {"purpose": "General Revenue", "prior": 0.4823, "cur": 0.6983, "debt": false, "p24": 0.4909}], "est": true}, {"key": "17-024-0020", "name": "Historic Downtown Liberty CID", "levies": [{"purpose": "General Revenue", "prior": 0.4383, "cur": 0.4465, "debt": false, "p24": 0.5}], "est": false}, {"key": "18-024-0001", "name": "Clay County Public Health Center", "levies": [{"purpose": "General Revenue", "prior": 0.0758, "cur": 0.0758, "debt": false, "p24": 0.0809}], "est": false}, {"key": "22-024-0001", "name": "210 Highway TDD", "levies": [{"purpose": "General Revenue", "prior": 0.0675, "cur": 0.0669, "debt": false, "p24": 0.0662}], "est": false}, {"key": "25-048-0161", "name": "Metropolitan Community College", "levies": [{"purpose": "General Revenue", "prior": 0.1767, "cur": 0.1822, "debt": false, "p24": 0.1806}], "est": false}, {"key": "30-024-0086", "name": "Kearney R-I School District", "levies": [{"purpose": "Debt Service", "prior": 1.1902, "cur": 1.1902, "debt": true, "p24": 1.1902}, {"purpose": "Operating Funds-Schools", "prior": 3.2277, "cur": 3.232, "debt": false, "p24": 3.4324}], "est": true}, {"key": "30-024-0087", "name": "Smithville R-II School District", "levies": [{"purpose": "Operating Funds-Temp", "prior": 0.6242, "cur": 0.6242, "debt": false, "p24": 0.6242}, {"purpose": "Debt Service", "prior": 0.9335, "cur": 0.9335, "debt": true, "p24": 0.9335}, {"purpose": "Operating Funds-Schools", "prior": 3.1927, "cur": 3.1927, "debt": false, "p24": 3.1927}], "est": false}, {"key": "30-024-0089", "name": "Excelsior Springs 40 SD", "levies": [{"purpose": "Operating Funds-Schools", "prior": 4.4151, "cur": 4.4151, "debt": false, "p24": 4.4151}, {"purpose": "Debt Service", "prior": 0.8111, "cur": 0.8111, "debt": true, "p24": 0.8111}], "est": false}, {"key": "30-024-0090", "name": "Liberty 53 School District", "levies": [{"purpose": "Debt Service", "prior": 1.0477, "cur": 1.0477, "debt": true, "p24": 1.0477}, {"purpose": "Operating Funds-Schools", "prior": 4.4898, "cur": 4.508, "debt": false, "p24": 4.88}], "est": true}, {"key": "30-024-0091", "name": "Missouri City 56 School District", "levies": [{"purpose": "Operating Funds-Schools", "prior": 3.5754, "cur": 3.6444, "debt": false, "p24": 3.7708}], "est": false}, {"key": "30-024-0093", "name": "North Kansas City 74 SD", "levies": [{"purpose": "Debt Service", "prior": 1.43, "cur": 1.43, "debt": true, "p24": 1.43}, {"purpose": "Operating Funds-Schools", "prior": 4.0643, "cur": 4.0681, "debt": false, "p24": 4.1857}], "est": true}, {"key": "30-025-0003", "name": "Clinton County R-III SD", "levies": [{"purpose": "Debt Service", "prior": 1.0, "cur": 1.0, "debt": true, "p24": 1.0}, {"purpose": "Operating Funds-Schools", "prior": 3.684, "cur": 3.6919, "debt": false, "p24": 3.8211}], "est": true}, {"key": "30-083-0003", "name": "Platte County R-III School District", "levies": [{"purpose": "Operating Funds-Schools", "prior": 3.4651, "cur": 3.4651, "debt": false, "p24": 3.5012}, {"purpose": "Debt Service", "prior": 1.1367, "cur": 1.1367, "debt": true, "p24": 1.1367}, {"purpose": "Operating Funds-Temp", "prior": 0.3775, "cur": 0.3775, "debt": false, "p24": 0.3814}], "est": false}, {"key": "30-089-0080", "name": "Lawson R-XIV School District", "levies": [{"purpose": "Debt Service", "prior": 1.0051, "cur": 1.0051, "debt": true, "p24": 1.0051}, {"purpose": "Operating Funds-Schools", "prior": 3.7522, "cur": 3.7522, "debt": false, "p24": 3.7522}], "est": false}, {"key": "35-024-0000", "name": "Clay County", "levies": [{"purpose": "Parks & Recreation", "prior": 0.0, "cur": 0.0, "debt": false, "p24": 0.0}, {"purpose": "Mental Health", "prior": 0.0758, "cur": 0.0758, "debt": false, "p24": 0.0809}, {"purpose": "General Revenue", "prior": 0.0179, "cur": 0.015, "debt": false, "p24": 0.02}, {"purpose": "Road & Bridge", "prior": 0.0617, "cur": 0.0617, "debt": false, "p24": 0.0658}, {"purpose": "Developmental Dis. Board", "prior": 0.0909, "cur": 0.0909, "debt": false, "p24": 0.097}, {"purpose": "Senior Services", "prior": 0.0378, "cur": 0.0378, "debt": false, "p24": 0.0403}], "est": false}];
+const YC = 2026, YP = 2025;
+document.querySelectorAll(".yc").forEach(e=>e.textContent=YC);
+document.querySelectorAll(".yp").forEach(e=>e.textContent=YP);
+const STATE_BLIND = {key:"STATE",name:"State of Missouri",levies:[{purpose:"Blind Pension",prior:0.03,cur:0.03,debt:false,neverFrozen:true}]};
+const SURTAX = {key:"SUR",name:"Commercial Surtax",levies:[{purpose:"Merchants & manufacturers replacement",prior:1.44,cur:1.44,debt:false,neverFrozen:true}]};
 const CLASSES = [
   {id:"Res",label:"Residential",ratio:0.19,hint:"Homes and residential land are assessed at 19% of market value."},
   {id:"Agr",label:"Agricultural",ratio:0.12,hint:"Agricultural and horticultural land is assessed at 12% of productive value."},
@@ -265,22 +196,6 @@ for (const k of EXTRAS){
   l.innerHTML=`<input type="checkbox" id="x-${k}" value="${k}"><span>${d.name}</span>`;
   l.querySelector("input").onchange=render; $("extras").append(l);
 }
-for (const y of [...BILL_YEARS].reverse()){
-  const b=document.createElement("button"); b.type="button"; b.textContent=y; b.dataset.y=y;
-  b.onclick=()=>{YC=y; setYear();}; $("yr").append(b);
-}
-// Freeze base years offered: any year on file before the bill year; default is the year before.
-function setYear(){
-  document.querySelectorAll("#yr button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.y===YC));
-  document.querySelectorAll(".yc").forEach(e=>e.textContent=YC);
-  $("srcNote").textContent = YEARS[YC].source;
-  const prev=$("by").value, s=$("by"); s.innerHTML="";
-  const bases = YEAR_LIST.filter(y=>y<YC);
-  bases.forEach(y=>s.add(new Option(y,y)));
-  s.value = bases.includes(+prev) ? prev : String(bases[bases.length-1] ?? "");
-  $("avp").disabled = !bases.length;
-  render();
-}
 PRESETS.forEach(p=>{
   const b=document.createElement("button"); b.type="button"; b.textContent=p.label;
   b.onclick=()=>applyPreset(p); $("presets").append(b);
@@ -303,36 +218,35 @@ function render(){
   document.querySelectorAll("#cls button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.id===cls));
   $("cls-hint").textContent = CLASSES.find(c=>c.id===cls).hint;
   const av = num($("av").value), avp = num($("avp").value);
-  const by = +$("by").value;
-  const senior = avp > 0 && by > 0;
+  const senior = avp > 0;
+  const by = $("by").value;
   const ents = [STATE_BLIND, ...COUNTYWIDE.map(k=>byKey[k])];
   if (cls==="Com") ents.push(SURTAX);
   for (const g of Object.keys(groups)) if ($(g).value) ents.push(byKey[$(g).value]);
   for (const k of EXTRAS) if ($("x-"+k).checked) ents.push(byKey[k]);
-  let html="", tot=0, totNoFreeze=0, totRate=0, anyEst=false;
+  let html="", tot=0, totNoFreeze=0, totRate=0, anyEst=false, miss=false;
   for (const e of ents){
     const rows=[]; let eTax=0, eRate=0;
     for (const l of e.levies){
-      const cur=rv(yrRate(l,YC) ?? 0);
-      if (cur<=0) continue;
+      const cur=rv(l.cur), prior=rv(l.prior);
+      if (cur<=0 && prior<=0) continue;
       // Matches the Clay County tax statement: every levy but State blind is figured on the
       // frozen value; regular levies at the base-year rate, debt levies at this year's rate;
       // each levy takes the lower of the frozen and current amounts.
       let rate=cur, tax=av*cur/100, basis="";
       if (senior && !l.neverFrozen){
-        // No base-year rate on file (a district new since then): use this year's rate on the frozen value.
-        const b = yrRate(l,by), baseRate = b===undefined ? cur : rv(b);
+        let baseRate = prior, missing=false;
+        if (by==="2024"){ if (l.p24!==undefined) baseRate=l.p24; else missing=true; }
         const fRate = l.debt ? cur : baseRate;
         const fTax = avp*fRate/100;
-        if (fTax < tax){ tax=fTax; rate=fRate; basis = (l.debt || b===undefined) ? "frozen value" : `frozen at ${by}`; }
+        if (fTax < tax){ tax=fTax; rate=fRate; basis = l.debt ? "frozen value" : `frozen at ${missing?YP:by}`; if(missing && !l.debt) miss=true; }
       } else if (senior){ basis=`${YC} value`; }
       rows.push({p:l.purpose,rate,tax,basis});
       eTax+=tax; eRate+=cur; totNoFreeze+=av*cur/100;
     }
     if (!rows.length) continue;
-    const est = (e.est||[]).includes(YC) || (senior && (e.est||[]).includes(by));
-    if (est) anyEst=true;
-    html += `<tr class="ent"><td>${e.name}${est?'<span class="tag">split est.</span>':""}</td><td class="n">${fmtR(eRate)}</td><td class="n">${fmt$(eTax)}</td></tr>`;
+    if (e.est) anyEst=true;
+    html += `<tr class="ent"><td>${e.name}${e.est?'<span class="tag">split est.</span>':""}</td><td class="n">${fmtR(eRate)}</td><td class="n">${fmt$(eTax)}</td></tr>`;
     const levRow = r => `<tr class="lev"><td>${r.p}${r.basis?`<span class="basis">${r.basis}</span>`:""}</td><td class="n">${fmtR(r.rate)}</td><td class="n">${fmt$(r.tax)}</td></tr>`;
     if (e.key===COUNTY_SERVICES.key){
       const svc = COUNTY_SERVICES.purposes.map(p=>rows.find(r=>r.p===p)).filter(Boolean);
@@ -347,7 +261,6 @@ function render(){
   $("tot").textContent=fmt$(tot); $("levy").textContent=fmtR(totRate);
   $("avOut").textContent=fmt$(av).replace(/\.00$/,""); $("mon").textContent=fmt$(tot/12);
   $("estNote").hidden=!anyEst;
-  $("byNote").hidden=!(senior && by===2024);
   $("sav").hidden=!senior;
   if (senior){
     const s=totNoFreeze-tot;
@@ -357,7 +270,7 @@ function render(){
       : `Your ${YC} taxes are already lower than your frozen amounts, so the freeze doesn't add anything this year.`;
   }
 }
-syncAV(); applyPreset(PRESETS[0]); setYear();
+syncAV(); applyPreset(PRESETS[0]);
 
 </script>
 </body>
